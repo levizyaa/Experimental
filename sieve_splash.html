@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>sieve</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc933'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='21' fill='%2317131f'%3Es%3C/text%3E%3C/svg%3E">
+<title>sieve 0.1</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffc933'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='21' fill='%2317131f'%3Es%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script type="importmap">
 {
   "imports": {
@@ -16,33 +19,34 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 :root {
-  --bg: #1d1d1d;
-  --panel: #303030;
-  --panel-dark: #282828;
-  --panel-line: #1a1a1a;
-  --hover: #474747;
+  --void: #18181b;
+  --panel: #26262a;
+  --panel-hi: #323238;
+  --panel-edge: rgba(255, 255, 255, 0.08);
+  --row-hover: #35353c;
   --gold: #ffc933;
   --ink: #17131f;
-  --text: #e6e6e6;
-  --muted: #999999;
+  --text: #ededf0;
+  --muted: #92929d;
   color-scheme: dark;
 }
+
 html, body {
   margin: 0;
   padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--bg);
+  background: var(--void);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Native 3D viewport canvas */
-#vp {
+/* Fullscreen 3D viewport (active behind dialog & becomes Phase 2 workspace) */
+#ws-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -52,1313 +56,1004 @@ html, body {
   z-index: 1;
 }
 
-/* Native desktop splash window (Phase 1 & Phase 2 morph container) */
-#splash-win {
+/* Centered compact native desktop splash dialog */
+#splash-card {
   position: fixed;
   left: 50%;
   top: 50%;
-  width: min(88vw, 540px);
-  height: min(62vw, 378px);
-  transform: translate(-50%, -50%) scale(0);
-  border-radius: 16px;
-  background: var(--gold);
-  box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(0, 0, 0, 0.28);
-  overflow: hidden;
-  z-index: 10;
-  will-change: transform, width, height, border-radius;
-}
-
-#splash-win.picker-mode {
+  width: min(92vw, 560px);
+  border-radius: 14px;
   background: var(--panel);
-  border-radius: 8px;
   box-shadow:
-    0 20px 56px rgba(0, 0, 0, 0.62),
-    0 0 0 1px #181818,
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-#splash-win.exiting {
+    0 30px 70px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 var(--panel-edge);
+  overflow: hidden;
+  z-index: 20;
+  transform: translate(-50%, -50%) scale(0.84) translateY(18px);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(1.04);
-  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
+  animation: cardIn 0.68s cubic-bezier(0.22, 1.32, 0.36, 1) 0.06s forwards;
+  transform-origin: center center;
 }
 
-/* Yellow hero banner area inside the splash window */
-#hero-band {
+@keyframes cardIn {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.84) translateY(20px); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+}
+
+#splash-card.leaving {
+  pointer-events: none;
+  animation: cardOut 0.42s cubic-bezier(0.55, 0, 0.9, 0.25) forwards;
+}
+
+@keyframes cardOut {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(1.035); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.86) translateY(12px); }
+}
+
+/* Live interactive Three.js 3D Toybox Hero Stage */
+#hero-stage {
   position: relative;
   width: 100%;
-  height: 100%;
-  background: var(--gold);
+  height: 266px;
+  background: #ffc933;
   overflow: hidden;
-  transition: height 0.52s cubic-bezier(0.22, 1.15, 0.36, 1);
+  cursor: pointer;
 }
 
-#splash-win.picker-mode #hero-band {
-  height: 204px;
-}
-
-#splash-canvas {
+#hero-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  touch-action: none;
 }
 
-#version-tag {
+/* Subtle bottom vignette so wordmark sits effortlessly in the 3D scene */
+#hero-stage::after {
+  content: '';
   position: absolute;
-  top: 10px;
-  right: 12px;
-  font-size: 11px;
-  font-weight: 700;
-  color: rgba(23, 19, 31, 0.72);
-  letter-spacing: 0.02em;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(23, 19, 31, 0) 62%, rgba(23, 19, 31, 0.14) 100%);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease 0.2s;
-  z-index: 4;
 }
 
-#splash-win.picker-mode #version-tag {
-  opacity: 1;
-}
-
-/* Native Blender-style splash menu body (Phase 2) */
-#picker-menu {
-  position: relative;
-  background: var(--panel);
-  padding: 12px 10px 10px;
-  opacity: 0;
+#hero-brand {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  z-index: 3;
   pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-
-#splash-win.picker-mode #picker-menu {
-  opacity: 1;
-  pointer-events: auto;
-  transition: opacity 0.3s ease 0.14s;
-}
-
-.menu-cols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  align-items: baseline;
   gap: 8px;
 }
 
-.col-label {
-  font-size: 11px;
-  color: var(--muted);
-  padding: 0 8px 4px;
-  font-weight: 500;
+#hero-word {
+  margin: 0;
+  font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 38px;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--ink);
 }
 
-.menu-row {
+#hero-ver {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  pointer-events: none;
+  font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  color: rgba(23, 19, 31, 0.62);
+}
+
+/* Compact launcher list (authentic Blender-style two-column menu) */
+#launcher {
+  padding: 13px 12px 11px;
+  background: var(--panel);
+}
+
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.col-head {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 0 9px 5px;
+}
+
+.row {
   appearance: none;
   border: none;
   background: transparent;
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 4px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
   color: var(--text);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 12.5px;
+  font-weight: 450;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   text-align: left;
   cursor: pointer;
   outline: none;
   opacity: 0;
-  transform: translateX(-16px);
+  transform: translateY(8px);
+  animation: rowIn 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 38ms + 220ms);
+  transition: background-color 0.12s ease, color 0.1s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-#splash-win.picker-mode .menu-row {
-  opacity: 1;
-  transform: translateX(0);
-  transition:
-    opacity 0.28s ease calc(var(--d, 0) * 32ms + 160ms),
-    transform 0.36s cubic-bezier(0.22, 1.2, 0.36, 1) calc(var(--d, 0) * 32ms + 160ms),
-    background-color 0.08s linear,
-    color 0.08s linear;
+@keyframes rowIn {
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.menu-row:hover {
-  background: var(--hover);
+.row:hover {
+  background: var(--row-hover);
+  transform: translateX(2px);
 }
 
-.menu-row:active,
-.menu-row.picked {
+.row:hover svg {
+  color: var(--gold);
+  transform: scale(1.12);
+}
+
+.row:active,
+.row.active {
   background: var(--gold);
   color: var(--ink);
   font-weight: 600;
+  transform: scale(0.985);
 }
 
-.menu-row svg {
-  width: 14px;
-  height: 14px;
+.row:active svg,
+.row.active svg {
+  color: var(--ink);
+}
+
+.row svg {
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.45;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.9;
+  color: #a8a8b3;
+  transition: color 0.12s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.menu-sep {
+.sep {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   margin: 8px 6px 6px;
 }
 
-/* Native docked flat Blender-style workspace (Phase 4) */
-#ws-shell {
+.footer-row {
+  color: #c6c6ce;
+}
+
+/* =========================================================
+   MINIMAL FLAT DOCKED MINI WORKSPACE (after opening a file)
+   ========================================================= */
+#ws-ui {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 8;
+  z-index: 10;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.22s ease;
 }
 
-#ws-shell.visible {
-  opacity: 1;
-}
+#ws-ui.on { opacity: 1; }
 
 .dock {
   position: fixed;
   pointer-events: auto;
   background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 7px;
 }
 
-#dock-top {
-  top: 6px;
-  left: 6px;
-  right: 6px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
+#ws-top {
+  top: 7px; left: 7px; right: 7px; height: 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 9px;
   transform: translateY(-48px);
-  transition: transform 0.48s cubic-bezier(0.22, 1.2, 0.36, 1) 0.06s;
+  transition: transform 0.5s cubic-bezier(0.22, 1.25, 0.36, 1) 0.05s;
 }
+#ws-ui.on #ws-top { transform: translateY(0); }
 
-#ws-shell.visible #dock-top {
-  transform: translateY(0);
-}
-
-.top-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#ws-brand {
-  font-weight: 800;
-  font-size: 14px;
+#ws-logo {
+  font-family: 'Nunito', ui-rounded, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 16px;
   letter-spacing: -0.04em;
-  color: #fff9ec;
+  color: var(--gold);
   cursor: pointer;
 }
 
-.top-menu {
-  display: flex;
-  gap: 2px;
-}
-
-.top-menu span {
-  font-size: 11px;
-  color: #c8c8c8;
-  padding: 3px 6px;
-  border-radius: 3px;
-}
-
-.top-menu span:hover {
-  background: var(--hover);
-  color: #fff;
-}
-
-.shade-strip {
-  display: flex;
-  gap: 2px;
-  background: #232323;
-  padding: 2px;
-  border-radius: 4px;
-  border: 1px solid #1c1c1c;
-}
-
-.shade-opt {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: #a6a6a6;
-  font-family: inherit;
-  font-size: 10.5px;
-  padding: 2px 7px;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.shade-opt.on {
-  background: #4e4e4e;
-  color: #fff;
-}
-
-#dock-tools {
-  top: 42px;
-  left: 6px;
-  width: 34px;
-  padding: 4px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  transform: translateX(-56px);
-  transition: transform 0.48s cubic-bezier(0.22, 1.2, 0.36, 1) 0.12s;
-}
-
-#ws-shell.visible #dock-tools {
-  transform: translateX(0);
-}
-
-.t-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: #c4c4c4;
-  width: 24px;
-  height: 24px;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.t-btn:hover { background: var(--hover); color: #fff; }
-.t-btn.on { background: var(--gold); color: var(--ink); }
-.t-btn svg {
-  width: 14px;
-  height: 14px;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#dock-outliner {
-  top: 42px;
-  right: 6px;
-  width: 196px;
-  padding: 6px;
-  transform: translateX(220px);
-  transition: transform 0.48s cubic-bezier(0.22, 1.2, 0.36, 1) 0.16s;
-}
-
-#ws-shell.visible #dock-outliner {
-  transform: translateX(0);
-}
-
-.out-head {
-  font-size: 10.5px;
-  color: var(--muted);
-  padding: 2px 4px 5px;
-  border-bottom: 1px solid #242424;
-  margin-bottom: 4px;
-}
-
-.out-row {
-  font-size: 11px;
-  color: #c8c8c8;
-  padding: 3px 6px;
-  border-radius: 3px;
+.ws-top-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
 }
 
-.out-row.on {
-  background: #404040;
-  color: var(--gold);
-}
-
-.out-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-  background: currentColor;
-  opacity: 0.75;
-}
-
-#dock-timeline {
-  left: 6px;
-  right: 6px;
-  bottom: 6px;
-  height: 44px;
-  padding: 6px 10px;
+.ws-menu {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transform: translateY(64px);
-  transition: transform 0.48s cubic-bezier(0.22, 1.2, 0.36, 1) 0.2s;
+  gap: 2px;
+  font-size: 11.5px;
+  color: #bdbdc7;
 }
-
-#ws-shell.visible #dock-timeline {
-  transform: translateY(0);
+.ws-menu span {
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: default;
 }
+.ws-menu span:hover { background: var(--row-hover); color: #fff; }
 
-.tl-bar {
-  position: relative;
-  height: 16px;
-  background: #222222;
-  border-radius: 3px;
-  overflow: hidden;
-  cursor: ew-resize;
-}
-
-.tl-ticks {
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.14) 0 1px,
-    transparent 1px 16px
-  );
-}
-
-#tl-head {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--gold);
-  left: 0%;
-}
-
-.tl-meta {
+.ws-modes {
   display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  color: #9e9e9e;
-  font-variant-numeric: tabular-nums;
+  gap: 2px;
+  background: #1c1c20;
+  padding: 2px;
+  border-radius: 5px;
 }
 
-/* Expanding ring overlay for picker click transition */
-#ripple {
-  position: fixed;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
-  transform: translate(-50%, -50%) scale(0);
-  pointer-events: none;
-  opacity: 0;
-  z-index: 20;
+.m-btn {
+  appearance: none; border: none; background: transparent;
+  color: #9e9ea9; font-family: inherit; font-size: 11px; font-weight: 500;
+  padding: 3px 8px; border-radius: 4px; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 }
+.m-btn.on { background: var(--gold); color: var(--ink); font-weight: 600; }
 
-#ripple.fire {
-  animation: rpl 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+#ws-tools {
+  top: 46px; left: 7px; width: 38px; padding: 5px;
+  display: flex; flex-direction: column; gap: 4px;
+  transform: translateX(-60px);
+  transition: transform 0.5s cubic-bezier(0.22, 1.25, 0.36, 1) 0.1s;
 }
+#ws-ui.on #ws-tools { transform: translateX(0); }
 
-@keyframes rpl {
-  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; border-width: 6px; }
-  100% { transform: translate(-50%, -50%) scale(44); opacity: 0; border-width: 1px; }
+.tl-tool {
+  appearance: none; border: none; background: transparent;
+  color: #b8b8c2; width: 26px; height: 26px; border-radius: 5px;
+  display: grid; place-items: center; cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+.tl-tool:hover { background: var(--row-hover); color: #fff; }
+.tl-tool.on { background: var(--gold); color: var(--ink); }
+.tl-tool svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-@media (max-width: 560px) {
-  .top-menu, #dock-outliner { display: none; }
-  #splash-win { width: 92vw; }
-  .menu-cols { gap: 4px; }
+#ws-outliner {
+  top: 46px; right: 7px; width: 184px; padding: 8px;
+  transform: translateX(210px);
+  transition: transform 0.5s cubic-bezier(0.22, 1.25, 0.36, 1) 0.14s;
+}
+#ws-ui.on #ws-outliner { transform: translateX(0); }
+
+.ol-t { font-size: 10.5px; color: var(--muted); padding: 0 5px 5px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 5px; }
+.ol-r { font-size: 11.5px; color: #c4c4cd; padding: 4px 6px; border-radius: 4px; display: flex; align-items: center; gap: 6px; }
+.ol-r.on { background: rgba(255, 201, 51, 0.14); color: var(--gold); font-weight: 500; }
+.ol-d { width: 6px; height: 6px; border-radius: 2px; background: currentColor; opacity: 0.8; }
+
+#ws-time {
+  left: 7px; right: 7px; bottom: 7px; height: 48px; padding: 6px 11px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transform: translateY(68px);
+  transition: transform 0.5s cubic-bezier(0.22, 1.25, 0.36, 1) 0.18s;
+}
+#ws-ui.on #ws-time { transform: translateY(0); }
+
+.tm-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: #b6b6c2; font-variant-numeric: tabular-nums; }
+.tm-bar { position: relative; height: 17px; background: #1c1c20; border-radius: 4px; overflow: hidden; cursor: ew-resize; }
+.tm-ticks { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0 1px, transparent 1px 16px); }
+#tm-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--gold); left: 0%; }
+
+@media (max-width: 540px) {
+  .ws-menu, #ws-outliner { display: none; }
+  #hero-stage { height: 224px; }
+  #hero-word { font-size: 32px; }
+  .cols { grid-template-columns: 1fr; gap: 6px; }
 }
 </style>
 </head>
 <body>
 
-<canvas id="vp" aria-label="Sieve 3D Viewport"></canvas>
+<canvas id="ws-canvas" aria-label="Sieve 3D viewport"></canvas>
 
-<!-- Native Splash Window (Phase 1 -> Morphs into Phase 2) -->
-<div id="splash-win" role="dialog" aria-label="Sieve Splash">
-  <div id="hero-band">
-    <canvas id="splash-canvas"></canvas>
-    <span id="version-tag">0.1</span>
-  </div>
-  <div id="picker-menu">
-    <div class="menu-cols">
-      <div id="col-new">
-        <div class="col-label">New File</div>
-      </div>
-      <div id="col-recent">
-        <div class="col-label">Recent Files</div>
-      </div>
+<!-- Compact Native Software Splash Screen -->
+<main id="splash-card" role="dialog" aria-label="Sieve 0.1 Splash Screen">
+  <section id="hero-stage" title="Klik untuk mainkan">
+    <canvas id="hero-canvas"></canvas>
+    <div id="hero-brand">
+      <h1 id="hero-word">sieve</h1>
     </div>
-    <div class="menu-sep"></div>
-    <div id="col-footer"></div>
-  </div>
-</div>
+    <span id="hero-ver">0.1</span>
+  </section>
 
-<!-- Native Docked Mini Workspace (Phase 4) -->
-<div id="ws-shell">
-  <div id="dock-top" class="dock">
-    <div class="top-left">
-      <span id="ws-brand" title="Splash">sieve</span>
-      <div class="top-menu">
-        <span>File</span>
-        <span>Edit</span>
-        <span>Render</span>
-        <span>Window</span>
-        <span>Help</span>
+  <section id="launcher">
+    <div class="cols">
+      <div id="list-new">
+        <div class="col-head">New File</div>
+      </div>
+      <div id="list-recent">
+        <div class="col-head">Recent Files</div>
       </div>
     </div>
-    <div class="shade-strip">
-      <button class="shade-opt" data-s="wire" type="button">Wire</button>
-      <button class="shade-opt on" data-s="solid" type="button">Solid</button>
-      <button class="shade-opt" data-s="render" type="button">Render</button>
+    <div class="sep"></div>
+    <div id="list-footer"></div>
+  </section>
+</main>
+
+<!-- Flat Docked Workspace (after picking a file) -->
+<div id="ws-ui">
+  <div id="ws-top" class="dock">
+    <div class="ws-top-left">
+      <span id="ws-logo" title="Kembali ke splash screen">sieve</span>
+      <div class="ws-menu">
+        <span>File</span><span>Edit</span><span>Render</span><span>Window</span><span>Help</span>
+      </div>
+    </div>
+    <div class="ws-modes">
+      <button class="m-btn" data-m="wire" type="button">Wire</button>
+      <button class="m-btn" data-m="solid" type="button">Solid</button>
+      <button class="m-btn on" data-m="render" type="button">Render</button>
     </div>
   </div>
 
-  <div id="dock-tools" class="dock">
-    <button class="t-btn on" data-g="m" title="Move" type="button">
+  <div id="ws-tools" class="dock">
+    <button class="tl-tool on" data-g="m" title="Move" type="button">
       <svg viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><path d="M2 12h20"/><path d="M12 2v20"/></svg>
     </button>
-    <button class="t-btn" data-g="r" title="Rotate" type="button">
+    <button class="tl-tool" data-g="r" title="Rotate" type="button">
       <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
     </button>
-    <button class="t-btn" data-g="s" title="Scale" type="button">
+    <button class="tl-tool" data-g="s" title="Scale" type="button">
       <svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
     </button>
-    <button class="t-btn" data-g="none" title="Select" type="button">
+    <button class="tl-tool" data-g="none" title="Select" type="button">
       <svg viewBox="0 0 24 24"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>
     </button>
   </div>
 
-  <div id="dock-outliner" class="dock">
-    <div class="out-head">Scene Collection</div>
-    <div class="out-row"><span class="out-dot"></span>Camera</div>
-    <div class="out-row"><span class="out-dot"></span>Light</div>
-    <div class="out-row on"><span class="out-dot"></span><span id="out-mesh">Cube</span></div>
+  <div id="ws-outliner" class="dock">
+    <div class="ol-t">Scene Collection</div>
+    <div class="ol-r"><span class="ol-d"></span>Camera</div>
+    <div class="ol-r"><span class="ol-d"></span>Studio Key</div>
+    <div class="ol-r on"><span class="ol-d"></span><span id="ol-active">General</span></div>
   </div>
 
-  <div id="dock-timeline" class="dock">
-    <div class="tl-meta">
-      <span id="tl-label">Frame 1 / 120</span>
-      <span id="tl-proj">General</span>
+  <div id="ws-time" class="dock">
+    <div class="tm-meta">
+      <span id="tm-frame">Frame 1 / 120</span>
+      <span id="tm-name">General</span>
     </div>
-    <div id="tl-bar" class="tl-bar">
-      <div class="tl-ticks"></div>
-      <div id="tl-head"></div>
+    <div id="tm-bar" class="tm-bar">
+      <div class="tm-ticks"></div>
+      <div id="tm-head"></div>
     </div>
   </div>
 </div>
 
-<div id="ripple"></div>
-
 <script type="module">
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const { PI, sin, cos, min, max, abs, round, hypot } = Math;
+const { PI, sin, cos, min, max, abs, round } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // =========================================================
-// AUDIO (exact crisp synth character from original Sieve)
+// PLAYFUL PENTATONIC WEB AUDIO FOLEY
 // =========================================================
 let ac = null, muted = false;
-function unlockAudio() {
+const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+function unlock() {
   if (muted) return;
-  if (!ac) {
-    const C = window.AudioContext || window.webkitAudioContext;
-    if (C) ac = new C();
-  }
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C(); }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
 }
-function tone(f, d, to = f, v = 0.14, type = 'sine', at = 0) {
+function pop(f = 523, d = 0.14, to = f * 1.18, v = 0.08, type = 'sine', delay = 0) {
   if (!ac || muted) return;
-  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+  const t0 = ac.currentTime + delay;
+  const o = ac.createOscillator(), g = ac.createGain();
   o.type = type;
-  o.frequency.setValueAtTime(max(20, f), s);
-  o.frequency.exponentialRampToValueAtTime(max(20, to), s + d);
-  g.gain.setValueAtTime(v, s);
-  g.gain.exponentialRampToValueAtTime(0.001, s + d);
+  o.frequency.setValueAtTime(max(40, f), t0);
+  o.frequency.exponentialRampToValueAtTime(max(40, to), t0 + d);
+  g.gain.setValueAtTime(0.001, t0);
+  g.gain.linearRampToValueAtTime(v, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0008, t0 + d);
   o.connect(g).connect(ac.destination);
-  o.start(s);
-  o.stop(s + d + 0.01);
+  o.start(t0);
+  o.stop(t0 + d + 0.02);
 }
-function whoosh(d = 0.42, f = 1200, v = 0.18) {
-  if (!ac || muted) return;
-  const n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0);
-  for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * sin(PI * i / n);
-  const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v;
-  s.connect(q).connect(g).connect(ac.destination);
-  s.start();
+
+// Spring helper
+const spring = () => ({ p: 0, v: 0 });
+function stepSpring(s, to, k = 185, d = 13.5, dt = 0.016) {
+  s.v += ((to - s.p) * k - s.v * d) * dt;
+  s.p += s.v * dt;
+  return s.p;
 }
-const thud = () => { tone(135, 0.28, 42, 0.32); shake = max(shake, 0.5); };
 
 // =========================================================
 // DATA
 // =========================================================
-const NEW_ITEMS = [
-  ['General', 'cube', 0, 'Cube'],
-  ['2D Animation', 'pen', 3, 'Pyramid'],
-  ['Sculpting', 'ball', 1, 'Sculpt'],
-  ['VFX', 'spark', 2, 'Torus'],
-  ['Video Editing', 'film', 0, 'Strip'],
+const NEW_LIST = [
+  { name: 'General', icon: 'cube', preset: 0 },
+  { name: '2D Animation', icon: 'pen', preset: 1 },
+  { name: 'Sculpting', icon: 'ball', preset: 2 },
+  { name: 'VFX', icon: 'spark', preset: 3 },
+  { name: 'Video Editing', icon: 'film', preset: 4 },
 ];
-const RECENT_ITEMS = [
-  ['karakter.blend', 'doc', 1, 'Karakter'],
-  ['ruangan.blend', 'doc', 0, 'Ruangan'],
-  ['robot.blend', 'doc', 3, 'Robot'],
+const RECENT_LIST = [
+  { name: 'karakter.blend', icon: 'doc', preset: 2 },
+  { name: 'ruangan.blend', icon: 'doc', preset: 0 },
+  { name: 'robot.blend', icon: 'doc', preset: 3 },
 ];
-const FOOTER_ITEMS = [
-  ['Open…', 'folder', 0, 'Cube'],
-  ['Recover Last Session', 'clock', 0, 'Cube'],
-  ['What’s New', 'doc', 0, 'Cube'],
+const FOOTER_LIST = [
+  { name: 'Open…', icon: 'folder', preset: 0 },
+  { name: 'Recover Last Session', icon: 'clock', preset: 0 },
+  { name: 'What’s New', icon: 'doc', preset: 0, stay: true },
 ];
 const ICONS = {
   cube: '<path d="M12 3l7.5 4.2v9.6L12 21l-7.5-4.2V7.2L12 3z"/><path d="M4.5 7.2L12 11.4l7.5-4.2"/><path d="M12 11.4V21"/>',
   pen: '<path d="M4 20l1.5-5L15 5.5l3.5 3.5L9 18.5 4 20z"/>',
   ball: '<circle cx="12" cy="12" r="8"/><path d="M6.5 11.5c2 3 9 3 11 0"/>',
   spark: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
-  film: '<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M9 6v12"/><path d="M15 6v12"/>',
+  film: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M9 6v12"/><path d="M15 6v12"/>',
   folder: '<path d="M3 6h6l2 2h10v10H3z"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5v4.5l3 2"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/>',
 };
 
-// =========================================================
-// STATE
-// =========================================================
-let ph = 1, t = 0, now = 0, last = 0, done = {}, shake = 0, sel = 0, activeName = 'General', activeObjLabel = 'Cube';
-let tapAt = 0, playing = true, frame = 1, scrubbing = false;
-let picked = null, ptr = null, drag = null;
-const once = (k, at, fn) => { if (t >= at && !done[k]) { done[k] = 1; fn(); } };
-const clamp01 = x => max(0, min(1, x));
-const prog = (a, d) => clamp01((t - a) / d);
-const ease = x => x * x * (3 - 2 * x);
-const spr = x => { x -= 1; return 1 + 2.7 * x * x * x + 1.7 * x * x; };
+let isOpen = false; // false = splash dialog visible, true = workspace active
+let activePreset = 0;
+let activeProject = 'General';
+let shadeMode = 'render';
+let gizmoMode = 'm';
+let playing = true, frame = 1, scrubbing = false;
+let elapsed = 0, heroTime = 0, wsTime = 0, lastMs = 0, doubleTap = 0;
 
-const splashWin = document.getElementById('splash-win');
-const scv = document.getElementById('splash-canvas');
-const sg = scv.getContext('2d');
-const wsShell = document.getElementById('ws-shell');
-const ripple = document.getElementById('ripple');
+const splashCard = document.getElementById('splash-card');
+const wsUi = document.getElementById('ws-ui');
 
 // =========================================================
-// BUILD NATIVE SPLASH MENU ROWS
+// HERO 3D SCENE (JUICY, PLAYFUL TOYBOX STUDIO INSIDE SPLASH)
 // =========================================================
-function buildMenuRow(it, d) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'menu-row';
-  b.style.setProperty('--d', d);
-  b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[it[1]]}</svg><span>${it[0]}</span>`;
-  b.addEventListener('pointerenter', () => {
-    sel = it[2];
-    activeObjLabel = it[3];
-    showMesh(sel);
-    tone(480 + d * 30, 0.04, 520 + d * 30, 0.03, 'triangle');
+const heroCanvas = document.getElementById('hero-canvas');
+const heroRenderer = new THREE.WebGLRenderer({ canvas: heroCanvas, antialias: true, powerPreference: 'high-performance' });
+heroRenderer.setPixelRatio(min(devicePixelRatio || 1, 2));
+heroRenderer.outputColorSpace = THREE.SRGBColorSpace;
+heroRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+heroRenderer.toneMappingExposure = 1.08;
+heroRenderer.shadowMap.enabled = true;
+heroRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const heroScene = new THREE.Scene();
+// Sunny studio cyclorama backdrop
+const bgShader = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uC1: { value: new THREE.Color(0xffd659) },
+    uC2: { value: new THREE.Color(0xf7b91e) },
+  },
+  vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uC1, uC2; varying vec3 vP; void main(){ float h = clamp(vP.y * 0.8 + 0.55, 0.0, 1.0); gl_FragColor = vec4(mix(uC2, uC1, smoothstep(0.1, 0.9, h)), 1.0); }`,
+});
+heroScene.add(new THREE.Mesh(new THREE.SphereGeometry(28, 24, 16), bgShader));
+
+// Real RoomEnvironment IBL so glossy clay & ceramics sparkle authentically
+const pmremHero = new THREE.PMREMGenerator(heroRenderer);
+heroScene.environment = pmremHero.fromScene(new RoomEnvironment(), 0.04).texture;
+heroScene.environmentIntensity = 0.72;
+pmremHero.dispose();
+
+const heroCam = new THREE.PerspectiveCamera(34, 560 / 266, 0.1, 60);
+heroCam.position.set(0.35, 1.35, 7.6);
+heroCam.lookAt(0, 0.18, 0);
+
+// Warm bright toy-studio lighting
+heroScene.add(new THREE.HemisphereLight(0xfff7e0, 0xd49617, 0.9));
+const hKey = new THREE.DirectionalLight(0xffffff, 2.2);
+hKey.position.set(4.5, 6.5, 5.5);
+hKey.castShadow = true;
+hKey.shadow.mapSize.set(1024, 1024);
+hKey.shadow.radius = 4;
+hKey.shadow.camera.left = -4; hKey.shadow.camera.right = 4;
+hKey.shadow.camera.top = 4; hKey.shadow.camera.bottom = -4;
+heroScene.add(hKey);
+const hRim = new THREE.DirectionalLight(0xfff2cc, 0.8);
+hRim.position.set(-5, 3, -4);
+heroScene.add(hRim);
+
+// Soft shadow catcher floor
+const hFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(24, 24),
+  new THREE.ShadowMaterial({ opacity: 0.18, color: 0x5c3600 })
+);
+hFloor.rotation.x = -PI / 2;
+hFloor.position.y = -1.08;
+hFloor.receiveShadow = true;
+heroScene.add(hFloor);
+
+// Shared tactile ceramic / clay / anodized materials
+const M = {
+  ivory: new THREE.MeshPhysicalMaterial({ color: 0xfff8eb, roughness: 0.24, metalness: 0.02, clearcoat: 0.75, clearcoatRoughness: 0.14 }),
+  coral: new THREE.MeshPhysicalMaterial({ color: 0xff5a5f, roughness: 0.26, metalness: 0.02, clearcoat: 0.65, clearcoatRoughness: 0.18 }),
+  teal: new THREE.MeshPhysicalMaterial({ color: 0x16a39a, roughness: 0.22, metalness: 0.05, clearcoat: 0.85, clearcoatRoughness: 0.12 }),
+  cobalt: new THREE.MeshPhysicalMaterial({ color: 0x2f6bff, roughness: 0.25, metalness: 0.04, clearcoat: 0.7, clearcoatRoughness: 0.16 }),
+  ink: new THREE.MeshStandardMaterial({ color: 0x1d1926, roughness: 0.4, metalness: 0.28 }),
+  orange: new THREE.MeshPhysicalMaterial({ color: 0xff8a1d, roughness: 0.28, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
+};
+
+// Build our playful kinetic toybox sculpture pieces!
+const toyRoot = new THREE.Group();
+toyRoot.position.y = -0.05;
+heroScene.add(toyRoot);
+
+const toyPieces = [];
+function addPiece(mesh, basePos, baseRot, delay, id) {
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.position.copy(basePos);
+  mesh.rotation.copy(baseRot);
+  mesh.scale.setScalar(0.001);
+  toyRoot.add(mesh);
+  toyPieces.push({
+    id, mesh, basePos, baseRot, delay,
+    yS: spring(), scS: spring(), rS: spring(),
+    bounceVel: 0,
+    phase: id * 1.15,
   });
-  b.addEventListener('click', (e) => {
-    unlockAudio();
-    if (it[0] === 'What’s New') { tone(520, 0.08, 740, 0.08, 'triangle'); return; }
-    if (picked) return;
-    picked = it[0];
-    activeName = it[0];
-    activeObjLabel = it[3];
-    sel = it[2];
-    b.classList.add('picked');
-    tone(500, 0.14, 980, 0.14, 'triangle');
-    shake = 0.25;
-    ripple.style.left = `${e.clientX}px`;
-    ripple.style.top = `${e.clientY}px`;
-    ripple.classList.remove('fire');
-    void ripple.offsetWidth;
-    ripple.classList.add('fire');
-    splashWin.classList.add('exiting');
-    setTimeout(() => go(3), 360);
-  });
-  return b;
 }
-NEW_ITEMS.forEach((it, i) => document.getElementById('col-new').appendChild(buildMenuRow(it, i)));
-RECENT_ITEMS.forEach((it, i) => document.getElementById('col-recent').appendChild(buildMenuRow(it, i + 1)));
-FOOTER_ITEMS.forEach((it, i) => document.getElementById('col-footer').appendChild(buildMenuRow(it, i + 5)));
+
+// 0: Hero rounded ivory cube (General) — chamfered studio toy with playful dark face pips
+const heroCube = new THREE.Group();
+const cBody = new THREE.Mesh(new RoundedBoxGeometry(1.52, 1.52, 1.52, 6, 0.24), M.ivory);
+cBody.castShadow = true; cBody.receiveShadow = true;
+heroCube.add(cBody);
+const cCap = new THREE.Mesh(new RoundedBoxGeometry(0.92, 0.92, 0.14, 4, 0.08), M.ink);
+cCap.position.z = 0.73; cCap.castShadow = true;
+heroCube.add(cCap);
+const cDot = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 24), M.coral);
+cDot.position.z = 0.78;
+heroCube.add(cDot);
+addPiece(heroCube, new THREE.Vector3(0, 0.02, 0), new THREE.Euler(0.18, -0.45, 0.06), 0.05, 0);
+
+// 1: Playful teal glossy sphere + floating orbital dot (Sculpting)
+const sculptOrb = new THREE.Group();
+const sBall = new THREE.Mesh(new THREE.SphereGeometry(0.56, 36, 36), M.teal);
+sBall.castShadow = true; sBall.receiveShadow = true;
+const sDimple = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 16, 36), M.ivory);
+sDimple.rotation.x = 0.9; sDimple.position.set(0.2, 0.18, 0.25);
+sculptOrb.add(sBall, sDimple);
+addPiece(sculptOrb, new THREE.Vector3(-1.52, -0.18, 0.35), new THREE.Euler(0, 0.3, 0.1), 0.18, 1);
+
+// 2: Chunky coral torus ring (VFX / Motion)
+const ringToy = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.2, 24, 48), M.coral);
+addPiece(ringToy, new THREE.Vector3(1.48, 0.14, 0.15), new THREE.Euler(0.45, -0.5, 0.2), 0.28, 2);
+
+// 3: Glossy cobalt cone/prism (2D Animation / Camera cone)
+const coneToy = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.96, 28), M.cobalt);
+addPiece(coneToy, new THREE.Vector3(1.12, -0.54, 1.02), new THREE.Euler(-0.18, 0.2, -0.48), 0.38, 3);
+
+// 4: Cute dark capsule block (Video Editing / Tool handle)
+const capToy = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.62, 12, 24), M.ink);
+addPiece(capToy, new THREE.Vector3(-0.98, 0.68, -0.4), new THREE.Euler(0.3, 0.4, 0.95), 0.48, 4);
+
+// 5: Tiny sunny orange pebble accent
+const pebToy = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), M.orange);
+addPiece(pebToy, new THREE.Vector3(-1.12, -0.78, 1.05), new THREE.Euler(0, 0, 0), 0.56, 5);
+
+// 6: Mini glossy ivory cube floating behind
+const miniCube = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.44, 0.44, 4, 0.1), M.ivory);
+addPiece(miniCube, new THREE.Vector3(1.05, 0.88, -0.65), new THREE.Euler(0.5, 0.8, 0.3), 0.62, 6);
+
+// Interactive pointer state on hero stage
+const heroPtr = { x: 0, y: 0, tx: 0, ty: 0 };
+const heroStage = document.getElementById('hero-stage');
+heroStage.addEventListener('pointermove', (e) => {
+  const r = heroStage.getBoundingClientRect();
+  heroPtr.tx = ((e.clientX - r.left) / r.width) * 2 - 1;
+  heroPtr.ty = ((e.clientY - r.top) / r.height) * 2 - 1;
+});
+heroStage.addEventListener('pointerleave', () => { heroPtr.tx = 0; heroPtr.ty = 0; });
+heroStage.addEventListener('pointerdown', () => {
+  unlock();
+  // Playful boing impulse on EVERY piece + pentatonic chord pluck!
+  toyPieces.forEach((p, i) => {
+    p.yS.v += 5.2 + (i % 3) * 1.4;
+    p.scS.v += 4.0;
+    p.rS.v += (i % 2 ? 1 : -1) * 5.5;
+  });
+  pop(PENTA[Math.floor(Math.random() * PENTA.length)], 0.22, PENTA[5], 0.08, 'triangle');
+});
+
+function resizeHero() {
+  const r = heroStage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  heroRenderer.setSize(r.width, r.height, false);
+  heroCam.aspect = r.width / r.height;
+  heroCam.updateProjectionMatrix();
+}
 
 // =========================================================
-// THREE.JS 3D VIEWPORT (Clean, matte studio — zero bloom slop)
+// FULLSCREEN WORKSPACE 3D SCENE (after picking a project)
 // =========================================================
-const vp = document.getElementById('vp');
-const renderer = new THREE.WebGLRenderer({ canvas: vp, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(min(devicePixelRatio || 1, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const wsCanvas = document.getElementById('ws-canvas');
+const wsRenderer = new THREE.WebGLRenderer({ canvas: wsCanvas, antialias: true, powerPreference: 'high-performance' });
+wsRenderer.setPixelRatio(min(devicePixelRatio || 1, 2));
+wsRenderer.setSize(innerWidth, innerHeight);
+wsRenderer.outputColorSpace = THREE.SRGBColorSpace;
+wsRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+wsRenderer.toneMappingExposure = 1.02;
+wsRenderer.shadowMap.enabled = true;
+wsRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1d1d1d);
-scene.fog = new THREE.Fog(0x1d1d1d, 12, 34);
+const wsScene = new THREE.Scene();
+wsScene.background = new THREE.Color(0x18181b);
+wsScene.fog = new THREE.Fog(0x18181b, 14, 36);
 
-const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 80);
-camera.position.set(4.1, 2.85, 5.4);
+const pmremWs = new THREE.PMREMGenerator(wsRenderer);
+wsScene.environment = pmremWs.fromScene(new RoomEnvironment(), 0.04).texture;
+wsScene.environmentIntensity = 0.65;
+pmremWs.dispose();
 
-const controls = new OrbitControls(camera, vp);
+const wsCam = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 80);
+wsCam.position.set(4.2, 2.8, 5.4);
+const controls = new OrbitControls(wsCam, wsCanvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.enablePan = false;
-controls.minDistance = 3.6;
+controls.minDistance = 3.2;
 controls.maxDistance = 14;
 controls.enabled = false;
 
-// Clean Blender workbench lighting
-scene.add(new THREE.HemisphereLight(0xeef2f7, 0x262626, 0.85));
-const key = new THREE.DirectionalLight(0xffffff, 1.9);
-key.position.set(5, 8, 6);
-key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
-key.shadow.bias = -0.0005;
-scene.add(key);
-const rim = new THREE.DirectionalLight(0xffd25a, 0.65);
-rim.position.set(-6, 3, -5);
-scene.add(rim);
+wsScene.add(new THREE.HemisphereLight(0xf0f4ff, 0x262626, 0.78));
+const wKey = new THREE.DirectionalLight(0xffffff, 2.1);
+wKey.position.set(5, 8, 6);
+wKey.castShadow = true;
+wKey.shadow.mapSize.set(1024, 1024);
+wsScene.add(wKey);
+const wRim = new THREE.DirectionalLight(0xffcb47, 0.9);
+wRim.position.set(-6, 3, -5);
+wsScene.add(wRim);
 
-// Crisp infinite Blender-style viewport grid
-const gridU = { uFade: { value: 1.0 }, uRadius: { value: 1.0 } };
-const gridFloor = new THREE.Mesh(
-  new THREE.PlaneGeometry(48, 48),
+// Crisp infinite Blender floor grid
+const gridU = { uRad: { value: 1 } };
+const gridMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(52, 52),
   new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     uniforms: gridU,
-    vertexShader: `
-      varying vec3 vW;
-      void main() {
-        vec4 w = modelMatrix * vec4(position, 1.0);
-        vW = w.xyz;
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }
-    `,
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `
-      uniform float uFade, uRadius;
+      uniform float uRad;
       varying vec3 vW;
-      float gl(vec2 p, float s, float w) {
-        vec2 c = p / s;
-        vec2 g = abs(fract(c - 0.5) - 0.5) / (fwidth(c) + 1e-4);
-        return 1.0 - min(min(g.x, g.y) / w, 1.0);
-      }
-      void main() {
+      float gl(vec2 p, float s, float w){ vec2 c = p/s; vec2 g = abs(fract(c-0.5)-0.5)/(fwidth(c)+1e-4); return 1.0 - min(min(g.x,g.y)/w, 1.0); }
+      void main(){
         float d = length(vW.xz);
-        float f = (1.0 - smoothstep(4.0, 18.0, d)) * (1.0 - smoothstep(uRadius * 20.0 - 1.2, uRadius * 20.0 + 0.4, d));
-        float m = gl(vW.xz, 0.5, 1.0) * 0.14 + gl(vW.xz, 2.0, 1.25) * 0.28;
-        vec3 col = vec3(0.75) * m;
+        float f = (1.0 - smoothstep(4.2, 19.0, d)) * (1.0 - smoothstep(uRad * 20.0 - 1.5, uRad * 20.0 + 0.5, d));
+        float m = gl(vW.xz, 0.5, 1.0) * 0.14 + gl(vW.xz, 2.0, 1.3) * 0.28;
+        vec3 col = vec3(0.76) * m;
         float a = m * f;
-        float ax = 1.0 - min(abs(vW.z) / (fwidth(vW.z) * 1.6 + 1e-4), 1.0);
-        float az = 1.0 - min(abs(vW.x) / (fwidth(vW.x) * 1.6 + 1e-4), 1.0);
-        col = mix(col, vec3(0.88, 0.25, 0.32), ax * 0.85 * f);
-        col = mix(col, vec3(0.22, 0.72, 0.38), az * 0.85 * f);
-        a = max(a, max(ax, az) * 0.75 * f) * uFade;
+        float ax = 1.0 - min(abs(vW.z) / (fwidth(vW.z) * 1.7 + 1e-4), 1.0);
+        float az = 1.0 - min(abs(vW.x) / (fwidth(vW.x) * 1.7 + 1e-4), 1.0);
+        col = mix(col, vec3(0.92, 0.26, 0.34), ax * 0.85 * f);
+        col = mix(col, vec3(0.20, 0.74, 0.42), az * 0.85 * f);
+        a = max(a, max(ax, az) * 0.75 * f);
         if (a < 0.004) discard;
         gl_FragColor = vec4(col, a);
       }
     `,
   })
 );
-gridFloor.rotation.x = -PI / 2;
-gridFloor.position.y = -1.1;
-scene.add(gridFloor);
+gridMesh.rotation.x = -PI / 2;
+gridMesh.position.y = -1.12;
+wsScene.add(gridMesh);
 
-// Scanline shader attached to clay material (Blender wireframe -> clay materialize)
-const scanU = { uY: { value: 4 }, uOn: { value: 0 }, uCol: { value: new THREE.Color(0xffc933) } };
-const clayMat = new THREE.MeshStandardMaterial({ color: 0xb2b2b2, roughness: 0.58, metalness: 0.05 });
-clayMat.customProgramCacheKey = () => 'sieve-clay-scan';
-clayMat.onBeforeCompile = (sh) => {
-  sh.uniforms.uY = scanU.uY;
-  sh.uniforms.uOn = scanU.uOn;
-  sh.uniforms.uCol = scanU.uCol;
-  sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vSY;')
-    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSY = (modelMatrix * vec4(transformed,1.0)).xyz;');
-  sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vSY;\nuniform float uY, uOn;\nuniform vec3 uCol;')
-    .replace('#include <dithering_fragment>', `
-      if (uOn > 0.5) {
-        float dy = vSY.y - uY;
-        if (dy > 0.0) discard;
-        float band = exp(-abs(dy) * 14.0);
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uCol, clamp(band * 1.15, 0.0, 1.0));
-      }
-      #include <dithering_fragment>
-    `);
-};
-const wireMat = new THREE.MeshBasicMaterial({ color: 0xffc933, wireframe: true, transparent: true, opacity: 0.65 });
+// Workspace hero object group
+const wsHero = new THREE.Group();
+wsHero.visible = false;
+wsScene.add(wsHero);
 
-const hero = new THREE.Group();
-scene.add(hero);
-
-function mkPair(geo) {
+const wsWireMat = new THREE.MeshBasicMaterial({ color: 0xffc933, wireframe: true, transparent: true, opacity: 0.72 });
+function buildWsPreset(idx) {
   const g = new THREE.Group();
-  const s = new THREE.Mesh(geo, clayMat);
-  s.castShadow = true;
-  s.receiveShadow = true;
-  const w = new THREE.Mesh(geo, wireMat);
-  w.scale.setScalar(1.006);
-  g.add(s, w);
-  g.userData = { s, w };
+  let solid;
+  if (idx === 0) {
+    solid = new THREE.Group();
+    const b = new THREE.Mesh(new RoundedBoxGeometry(1.75, 1.75, 1.75, 5, 0.24), M.ivory.clone());
+    b.castShadow = true; b.receiveShadow = true;
+    const cap = new THREE.Mesh(new RoundedBoxGeometry(1.02, 1.02, 0.16, 4, 0.08), M.ink);
+    cap.position.z = 0.84;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), M.coral);
+    dot.position.z = 0.9;
+    solid.add(b, cap, dot);
+  } else if (idx === 1) {
+    solid = new THREE.Mesh(new THREE.ConeGeometry(1.08, 2.0, 28), M.cobalt.clone());
+  } else if (idx === 2) {
+    solid = new THREE.Mesh(new THREE.SphereGeometry(1.06, 40, 40), M.teal.clone());
+  } else if (idx === 3) {
+    solid = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.31, 24, 48), M.coral.clone());
+  } else {
+    solid = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.05, 16, 28), M.orange.clone());
+  }
+  solid.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  const wire = solid.clone();
+  wire.traverse(o => { if (o.isMesh) { o.material = wsWireMat; o.castShadow = false; } });
+  wire.scale.setScalar(1.012);
+  g.add(solid, wire);
+  g.userData = { solid, wire };
   return g;
 }
+const WS_PRESETS = [0, 1, 2, 3, 4].map(buildWsPreset);
+WS_PRESETS.forEach(p => wsHero.add(p));
 
-const MESHES = [
-  mkPair(new RoundedBoxGeometry(1.75, 1.75, 1.75, 3, 0.08)), // General
-  mkPair(new THREE.IcosahedronGeometry(1.08, 3)),            // Sculpting
-  mkPair(new THREE.TorusGeometry(0.82, 0.31, 18, 42)),       // VFX
-  mkPair(new THREE.ConeGeometry(1.08, 2.0, 4)),              // Env / Pyramid
-];
-MESHES.forEach(m => hero.add(m));
-
-// Crisp depth-free Blender transform gizmo
+// Depth-free Blender transform gizmo
 const gizmo = new THREE.Group();
 gizmo.renderOrder = 999;
 const mkGM = c => new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false });
-const gX = mkGM(0xe5384f), gY = mkGM(0x1f9d55), gZ = mkGM(0x2f6bff), gS = mkGM(0x7b3ff2);
+const gxM = mkGM(0xe5384f), gyM = mkGM(0x1f9d55), gzM = mkGM(0x2f6bff), gsM = mkGM(0x9b5de5);
 const gMove = new THREE.Group(), gRot = new THREE.Group(), gScale = new THREE.Group();
-[[0, 0, -PI / 2, gX], [0, 0, 0, gY], [PI / 2, 0, 0, gZ]].forEach(([rx, ry, rz, mat]) => {
+[[0, 0, -PI / 2, gxM], [0, 0, 0, gyM], [PI / 2, 0, 0, gzM]].forEach(([rx, ry, rz, mat]) => {
   const a = new THREE.Group();
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.35, 8), mat);
-  st.position.y = 0.68; st.renderOrder = 999;
-  const tp = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 10), mat);
-  tp.position.y = 1.42; tp.renderOrder = 999;
-  a.add(st, tp); a.rotation.set(rx, ry, rz); gMove.add(a);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.38, 8), mat); s.position.y = 0.69; s.renderOrder = 999;
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.24, 10), mat); c.position.y = 1.46; c.renderOrder = 999;
+  a.add(s, c); a.rotation.set(rx, ry, rz); gMove.add(a);
 
-  const s = new THREE.Group();
-  const ss = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.18, 8), mat);
-  ss.position.y = 0.59; ss.renderOrder = 999;
-  const bx = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), gS);
-  bx.position.y = 1.24; bx.renderOrder = 999;
-  s.add(ss, bx); s.rotation.set(rx, ry, rz); gScale.add(s);
+  const sc = new THREE.Group();
+  const ss = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 8), mat); ss.position.y = 0.6; ss.renderOrder = 999;
+  const bx = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), gsM); bx.position.y = 1.26; bx.renderOrder = 999;
+  sc.add(ss, bx); sc.rotation.set(rx, ry, rz); gScale.add(sc);
 });
-const rX = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.02, 8, 48), gX); rX.rotation.y = PI / 2; rX.renderOrder = 999;
-const rY = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.02, 8, 48), gY); rY.rotation.x = PI / 2; rY.renderOrder = 999;
-const rZ = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.02, 8, 48), gZ); rZ.renderOrder = 999;
-gRot.add(rX, rY, rZ);
+const rrX = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.02, 8, 48), gxM); rrX.rotation.y = PI / 2; rrX.renderOrder = 999;
+const rrY = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.02, 8, 48), gyM); rrY.rotation.x = PI / 2; rrY.renderOrder = 999;
+const rrZ = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.02, 8, 48), gzM); rrZ.renderOrder = 999;
+gRot.add(rrX, rrY, rrZ);
 gizmo.add(gMove, gRot, gScale);
 gizmo.visible = false;
-scene.add(gizmo);
+wsScene.add(gizmo);
 
-let gizmoMode = 'm', shadeMode = 'solid';
-function setGizmo(m) {
+function applyGizmo(m) {
   gizmoMode = m;
   gMove.visible = m === 'm';
   gRot.visible = m === 'r';
   gScale.visible = m === 's';
-  gizmo.visible = ph === 4 && m !== 'none';
+  gizmo.visible = isOpen && m !== 'none';
 }
-function setShade(m) {
+
+function applyShade(m) {
   shadeMode = m;
-  MESHES.forEach(pair => {
-    const { s, w } = pair.userData;
-    s.visible = m !== 'wire';
-    w.visible = m === 'wire' || ph === 3;
-    wireMat.color.setHex(m === 'wire' ? 0xe0e0e0 : 0xffc933);
-    wireMat.opacity = m === 'wire' ? 0.9 : 0.55;
-    clayMat.roughness = m === 'render' ? 0.34 : 0.62;
-    clayMat.metalness = m === 'render' ? 0.25 : 0.04;
-    clayMat.color.setHex(m === 'render' ? 0xd0cbc0 : 0xb2b2b2);
+  WS_PRESETS.forEach(p => {
+    const { solid, wire } = p.userData;
+    solid.visible = m !== 'wire';
+    wire.visible = m === 'wire';
+    wsWireMat.color.setHex(m === 'wire' ? 0xf0f0f5 : 0xffc933);
   });
-  document.querySelectorAll('.shade-opt').forEach(b => b.classList.toggle('on', b.dataset.s === m));
+  document.querySelectorAll('.m-btn').forEach(b => b.classList.toggle('on', b.dataset.m === m));
 }
-function showMesh(idx) {
-  MESHES.forEach((m, i) => { m.visible = i === idx; });
-  setShade(shadeMode);
+
+function showWsPreset(idx) {
+  WS_PRESETS.forEach((p, i) => { p.visible = i === idx; });
+  applyShade(shadeMode);
 }
 
 // =========================================================
-// SIGNATURE YELLOW "sieve" SPLASH WINDOW (Faithful upgrade!)
+// LAUNCHER ROWS & HOVER-REACTIVE 3D TOYBOX
 // =========================================================
-let S = { l: [], sel: -1, cx: 0, cy: 0, ex: 0.55, bits: [], hop: -1 };
-function sizeSplashCanvas() {
-  const r = scv.getBoundingClientRect();
-  if (!r.width || !r.height) return;
-  const d = min(devicePixelRatio || 1, 2);
-  if (scv.width !== round(r.width * d) || scv.height !== round(r.height * d)) {
-    scv.width = round(r.width * d);
-    scv.height = round(r.height * d);
-  }
-  sg.setTransform(d, 0, 0, d, 0, 0);
-}
-function dot(x, y, r, c) { sg.fillStyle = c; sg.beginPath(); sg.arc(x, y, max(0, r), 0, 7); sg.fill(); }
-function box(x, y, w, h, r, c) { sg.fillStyle = c; sg.beginPath(); sg.roundRect(x, y, w, h, r); sg.fill(); }
-function drawGizmo2D(x, y, R, mode) {
-  sg.lineWidth = 2.6;
-  sg.lineCap = 'round';
-  if (!mode || mode === 'r') {
-    sg.strokeStyle = '#2f6bff';
-    sg.beginPath(); sg.arc(x, y, R * 1.15, 0, 7); sg.stroke();
-  }
-  if (!mode || mode === 'm') {
-    [[1, 0, '#e5384f'], [0, -1, '#1f9d55']].forEach(([dx, dy, c]) => {
-      sg.strokeStyle = c;
-      sg.beginPath(); sg.moveTo(x, y); sg.lineTo(x + dx * R * 1.25, y + dy * R * 1.25); sg.stroke();
-      dot(x + dx * R * 1.35, y + dy * R * 1.35, 4.5, c);
-    });
-  }
-  if (!mode || mode === 's') {
-    box(x + R * 0.78 - 6, y - R * 0.78 - 6, 12, 12, 2.5, '#7b3ff2');
-  }
-}
-
-function initLetters(w, h) {
-  const u = h / 100;
-  sg.font = `800 ${36 * u}px ui-rounded, system-ui, sans-serif`;
-  sg.textAlign = 'center';
-  sg.textBaseline = 'middle';
-  const ws = [...'sieve'].map(c => sg.measureText(c).width + 1.5 * u);
-  let x = -ws.reduce((a, b) => a + b, 0) / 2;
-  const sp = () => ({ p: 0, v: 0 });
-  const starts = [[-45, -24, -0.85, 1.08], [-17, 25, 1.5, 1.0], [2, -26, 0, 0.36], [29, 24, -2.1, 1.0], [46, -20, 0.5, 1.48]];
-  S = {
-    ex: 0.55, sel: -1, R: 16.5 * u, bits: [], hop: -1,
-    cx: w * 0.65, cy: h * 0.65,
-    l: starts.map(([a, b, r, s], i) => {
-      const it = { c: 'sieve'[i], hx: x + ws[i] / 2, from: [a * u, b * u, r, s], x: sp(), y: sp(), r: sp(), s: sp() };
-      x += ws[i];
-      it.x.p = a * u; it.y.p = b * u; it.r.p = r; it.s.p = s * 0.2;
-      return it;
-    }),
-  };
-}
-
-function grabLetter(px, py) {
-  const rect = scv.getBoundingClientRect();
-  const x = px - rect.width / 2, y = py - rect.height / 2, R = S.R, l = S.l[S.sel];
-  if (l) {
-    if (hypot(x - l.x.p - R * 0.78, y - l.y.p + R * 0.78) < 16) return 's';
-    if (abs(hypot(x - l.x.p, y - l.y.p) - R * 1.15) < 12) return 'r';
-  }
-  const i = S.l.findIndex(q => hypot(x - q.x.p, y - q.y.p) < R);
-  if (i < 0) return 0;
-  S.sel = i;
-  tone(500, 0.08, 860, 0.14);
-  return 'm';
-}
-
-function renderSplashBanner(dt) {
-  sizeSplashCanvas();
-  const r = scv.getBoundingClientRect();
-  const w = r.width, h = r.height;
-  if (!w || !h) return;
-  const u = (ph === 1 ? h : 378) / 100;
-  const INK = '#17131f';
-  const modes = ['m', 'r', 's', 'r', 'm'];
-
-  sg.clearRect(0, 0, w, h);
-
-  // Perspective drafting grid etched onto the yellow card (Blender character)
-  sg.strokeStyle = 'rgba(23, 19, 31, 0.11)';
-  sg.lineWidth = 1;
-  for (let i = -8; i <= 8; i++) {
-    sg.beginPath();
-    sg.moveTo(w / 2 + i * 7 * u, h * 0.62);
-    sg.lineTo(w / 2 + i * 24 * u, h);
-    sg.stroke();
-  }
-  for (let y = 0; y < 5; y++) {
-    const yy = h * 0.62 + (y / 4) * (y / 4) * h * 0.38;
-    sg.beginPath(); sg.moveTo(0, yy); sg.lineTo(w, yy); sg.stroke();
-  }
-
-  if (ph === 2) {
-    // Docked crisp "sieve" lockup with subtle mouse-tilt extrusion
-    const fs = h * 0.44;
-    const tilt = ptr ? (ptr.x - w / 2) / w * 2.2 : sin(now * 1.1) * 0.8;
-    sg.font = `800 ${fs}px ui-rounded, system-ui, sans-serif`;
-    sg.textAlign = 'center';
-    sg.textBaseline = 'middle';
-    const cx = w / 2, cy = h * 0.52;
-    for (let d = 7; d > 0; d--) {
-      sg.fillStyle = INK;
-      sg.fillText('sieve', cx + d * tilt * 0.45, cy + d * 0.9);
+function makeRow(item, idx, container) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'row' + (container.id === 'list-footer' ? ' footer-row' : '');
+  b.style.setProperty('--i', idx);
+  b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[item.icon]}</svg><span>${item.name}</span>`;
+  b.addEventListener('pointerenter', () => {
+    unlock();
+    activePreset = item.preset;
+    // Juicy spotlight bounce on the matching 3D piece!
+    const target = toyPieces[item.preset];
+    if (target) {
+      target.yS.v += 2.6;
+      target.scS.v += 3.2;
+      target.rS.v += 2.4;
     }
-    sg.fillStyle = '#fff9ec';
-    sg.fillText('sieve', cx, cy);
-    return;
-  }
-
-  if (!S.l.length) initLetters(w, h);
-  const step = (a, to) => { a.v += ((to - a.p) * 230 - a.v * 13) * dt; a.p += a.v * dt; };
-  sg.font = `800 ${36 * u}px ui-rounded, system-ui, sans-serif`;
-  sg.textAlign = 'center';
-  sg.textBaseline = 'middle';
-
-  // Sound & beat cues (exact playful rhythm of original)
-  modes.forEach((m, i) => {
-    const a = 0.9 + i * 0.56;
-    once('sel' + i, a + 0.18, () => tone(680, 0.05, 500, 0.14, 'triangle'));
-    once('op' + i, a + 0.28, () => m === 'r' ? tone(260, 0.26, 780, 0.1, 'triangle') : m === 's' ? tone(180, 0.26, 580, 0.12) : whoosh(0.22, 1800, 0.18));
-    once('ok' + i, a + 0.52, () => { tone(520 + i * 105, 0.16, 520 + i * 105, 0.14, 'triangle'); shake = 0.22; });
+    pop(PENTA[item.preset % PENTA.length], 0.08, PENTA[item.preset % PENTA.length] * 1.12, 0.035, 'triangle');
   });
-  once('all', 3.85, () => tone(300, 0.26, 860, 0.09, 'square'));
-  once('pop', 4.35, () => {
-    thud();
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.65, f, 0.08, 'sine', i * 0.06));
-    S.l.forEach((l, i) => l.y.v = -(62 + i * 8) * u);
-    for (let i = 0; i < 30; i++) {
-      const a = Math.random() * 7, v = (40 + Math.random() * 88) * u;
-      S.bits.push({ x: 0, y: 0, vx: cos(a) * v, vy: sin(a) * v - 28 * u, n: i % 3, c: ['#e5384f', '#2f6bff', '#1f9d55', '#7b3ff2'][i % 4], life: 1.25 });
+  b.addEventListener('click', () => {
+    unlock();
+    if (item.stay) {
+      pop(659, 0.12, 880, 0.07, 'triangle');
+      toyPieces.forEach((p, i) => { p.yS.v += 4.2 + i * 0.4; });
+      return;
     }
+    b.classList.add('active');
+    openProject(item.name, item.preset);
   });
-  once('shine', 4.6, () => tone(920, 0.55, 1850, 0.07));
-
-  const depth = spr(prog(4.35, 0.45)) * 9 * u;
-  const idle = t > 4.75;
-  const px = ptr ? ptr.x - w / 2 : 0;
-  const py = ptr ? ptr.y - h / 2 : 0;
-
-  sg.save();
-  sg.translate(w / 2, h / 2);
-
-  if (idle) {
-    S.ex += ((ptr ? -px / w * 2.6 : sin(now * 1.25) * 1.1) - S.ex) * 0.08;
-    const n = Math.floor(now / 1.4);
-    if (S.hop !== n && !drag) {
-      S.hop = n;
-      const l = S.l[n * 3 % 5];
-      l.y.v = -88 * u;
-      if (n % 2) l.r.p -= 2 * PI;
-      tone(500 + n % 5 * 85, 0.14, 880, 0.05, 'triangle');
-    }
-  }
-
-  // Draw extruded letters with real squash & stretch
-  S.l.forEach((l, i) => {
-    const fixed = t > 1.22 + i * 0.56;
-    const held = drag && drag.disk && S.sel === i;
-    const [fx, fy, fr, fs] = l.from;
-    let X = fixed ? l.hx : fx, Y = fixed ? 0 : fy, A = fixed ? 0 : fr, Z = fixed ? 1 : fs * spr(prog(0.15 + i * 0.07, 0.42));
-    if (idle && !calm) {
-      Y += sin(now * 2.4 - i * 0.7) * 3.8 * u;
-      A += sin(now * 1.6 + i) * 0.08;
-      if (ptr && hypot(px - l.hx, py) < 13 * u) { Z = 1.24; Y -= 6 * u; }
-    }
-    if (held) {
-      const dx = drag.x - w / 2, dy = drag.y - h / 2;
-      if (drag.disk === 'm') { X = dx; Y = dy; }
-      else if (drag.disk === 'r') A = Math.atan2(dy - l.y.p, dx - l.x.p) + PI / 4;
-      else Z = max(0.5, min(2.1, hypot(dx - l.x.p, dy - l.y.p) / S.R / 1.13));
-    }
-    step(l.x, X); step(l.y, Y); step(l.r, A); step(l.s, Z);
-    const j = max(-0.26, min(0.26, l.y.v / (600 * u)));
-    sg.save();
-    sg.translate(l.x.p, l.y.p);
-    sg.rotate(l.r.p + max(-0.28, min(0.28, l.x.v / (900 * u))));
-    sg.scale(l.s.p * (1 - abs(j) * 0.55), l.s.p * (1 + abs(j)));
-    for (let d = round(depth); d > 0; d--) {
-      sg.fillStyle = INK;
-      sg.fillText(l.c, d * S.ex, d);
-    }
-    sg.fillStyle = t > 4.35 ? '#fff9ec' : INK;
-    sg.fillText(l.c, 0, 0);
-    sg.restore();
-  });
-
-  // Animated native cursor + gizmo assembling each letter
-  const idx = Math.floor((t - 0.9) / 0.56);
-  const f = t - 0.9 - idx * 0.56;
-  if (t > 0.72 && t < 4.35) {
-    let gx = w * 0.35, gy = h * 0.35;
-    if (idx < 0) { gx = S.l[0].x.p; gy = S.l[0].y.p; }
-    else if (idx < 5) {
-      const l = S.l[idx], m = modes[idx];
-      const o = f < 0.18 ? [0, 0] : m === 'm' ? [1.35, 0] : m === 'r' ? [cos(f * 9) * 1.15, sin(f * 9) * 1.15] : [0.78, -0.78];
-      gx = l.x.p + o[0] * S.R;
-      gy = l.y.p + o[1] * S.R;
-      if (f > 0.16) drawGizmo2D(l.x.p, l.y.p, S.R, m);
-    } else if (t < 4.2) {
-      const q = ease(prog(3.8, 0.38));
-      const a = S.l[0].hx - S.R, b = -S.R * 1.35;
-      gx = a + (S.l[4].hx + S.R - a) * q;
-      gy = b + S.R * 2.7 * q;
-      sg.setLineDash([6, 4]);
-      sg.strokeStyle = INK;
-      sg.lineWidth = 1.8;
-      sg.strokeRect(a, b, gx - a, gy - b);
-      sg.setLineDash([]);
-    }
-    S.cx += (gx - S.cx) * 0.26;
-    S.cy += (gy - S.cy) * 0.26;
-    sg.save();
-    sg.translate(S.cx, S.cy);
-    sg.beginPath();
-    [[0, 0], [0, 20], [5.5, 15.5], [9, 23.5], [13.5, 21.5], [10, 13.5], [16.5, 13.5]].forEach(([x, y], i) => sg[i ? 'lineTo' : 'moveTo'](x, y));
-    sg.closePath();
-    sg.fillStyle = '#ffffff';
-    sg.fill();
-    sg.strokeStyle = INK;
-    sg.lineWidth = 1.8;
-    sg.stroke();
-    sg.restore();
-  }
-
-  if (idle && drag && drag.disk) {
-    const l = S.l[S.sel];
-    drawGizmo2D(l.x.p, l.y.p, S.R);
-  }
-
-  // Crisp confetti pop on assembly finish
-  S.bits = S.bits.filter(b => b.life > 0);
-  for (const b of S.bits) {
-    b.life -= dt;
-    b.vy += 155 * u * dt;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-    const rad = 2.1 * u * min(1, b.life);
-    if (b.n === 0) dot(b.x, b.y, rad, b.c);
-    else {
-      sg.fillStyle = b.c;
-      sg.beginPath();
-      sg.moveTo(b.x, b.y - rad);
-      sg.lineTo(b.x + rad, b.y + rad);
-      if (b.n === 1) sg.lineTo(b.x - rad, b.y + rad);
-      else { sg.lineTo(b.x, b.y + rad * 1.5); sg.lineTo(b.x - rad, b.y); }
-      sg.fill();
-    }
-  }
-
-  // Specular glint sweep across the yellow card
-  const gl = prog(4.6, 0.72);
-  if (gl > 0 && gl < 1) {
-    const X = -w / 2 - 12 * u + gl * (w + 48 * u);
-    sg.fillStyle = 'rgba(255, 255, 255, 0.42)';
-    sg.beginPath();
-    sg.moveTo(X, -h / 2);
-    sg.lineTo(X + 10 * u, -h / 2);
-    sg.lineTo(X - 12 * u, h / 2);
-    sg.lineTo(X - 22 * u, h / 2);
-    sg.fill();
-  }
-  sg.restore();
-
-  // Auto-advance quietly into Blender-style splash picker just like original
-  if (t > 5.85 && !drag) go(2);
+  container.appendChild(b);
 }
 
-// =========================================================
-// PHASE CONTROL
-// =========================================================
-function go(p) {
-  ph = p;
-  t = 0;
-  done = {};
-  drag = null;
-  picked = null;
-  document.querySelectorAll('.menu-row.picked').forEach(el => el.classList.remove('picked'));
-  controls.enabled = p === 4;
+const listNew = document.getElementById('list-new');
+NEW_LIST.forEach((it, i) => makeRow(it, i, listNew));
+const listRec = document.getElementById('list-recent');
+RECENT_LIST.forEach((it, i) => makeRow(it, i + 1, listRec));
+const listFtr = document.getElementById('list-footer');
+FOOTER_LIST.forEach((it, i) => makeRow(it, i + 5, listFtr));
 
-  if (p === 1) {
-    splashWin.style.display = 'block';
-    splashWin.classList.remove('picker-mode', 'exiting');
-    wsShell.classList.remove('visible');
-    hero.visible = false;
-    gizmo.visible = false;
-    S.l = [];
-    gridU.uFade.value = 0;
-    scanU.uOn.value = 0;
-    tone(300, 0.2, 900, 0.14);
-    whoosh(0.38, 1100, 0.14);
-  }
-  if (p === 2) {
-    splashWin.style.display = 'block';
-    splashWin.classList.remove('exiting');
-    splashWin.classList.add('picker-mode');
-    wsShell.classList.remove('visible');
-    hero.visible = false;
-    gizmo.visible = false;
-    gridU.uFade.value = 0;
-    whoosh(0.5, 680, 0.15);
-  }
-  if (p === 3) {
-    splashWin.style.display = 'none';
-    wsShell.classList.remove('visible');
-    hero.visible = true;
-    showMesh(sel);
-    MESHES[sel].userData.w.visible = true;
-    scanU.uOn.value = 1;
-    scanU.uY.value = -1.6;
-    gridU.uFade.value = 1;
-    gridU.uRadius.value = 0;
-    gizmo.visible = false;
-    thud();
-    whoosh(0.75, 1900, 0.14);
-  }
-  if (p === 4) {
-    splashWin.style.display = 'none';
-    wsShell.classList.add('visible');
-    hero.visible = true;
-    showMesh(sel);
-    scanU.uOn.value = 0;
-    gridU.uFade.value = 1;
-    gridU.uRadius.value = 1;
-    setGizmo(gizmoMode);
-    document.getElementById('out-mesh').textContent = activeObjLabel;
-    document.getElementById('tl-proj').textContent = activeName;
-    thud();
-    [523, 784, 1047].forEach((f, i) => tone(f, 0.7, f, 0.08, 'sine', i * 0.08));
-  }
+const wsDropS = spring();
+function openProject(name, preset) {
+  if (isOpen) return;
+  isOpen = true;
+  activeProject = name;
+  activePreset = preset;
+  wsTime = 0;
+  pop(523.25, 0.22, 1046.5, 0.09, 'triangle');
+  pop(659.25, 0.3, 783.99, 0.06, 'sine', 0.06);
+  splashCard.classList.add('leaving');
+
+  setTimeout(() => {
+    splashCard.style.display = 'none';
+    wsHero.visible = true;
+    showWsPreset(preset);
+    wsDropS.p = 3.2; wsDropS.v = 0;
+    gridU.uRad.value = 0;
+    controls.enabled = true;
+    document.getElementById('ol-active').textContent = name;
+    document.getElementById('tm-name').textContent = name;
+    wsUi.classList.add('on');
+    applyGizmo(gizmoMode);
+  }, 340);
 }
 
-// =========================================================
-// INTERACTIONS (Clean, zero UI clutter)
-// =========================================================
-scv.addEventListener('pointerdown', e => {
-  unlockAudio();
-  const rect = scv.getBoundingClientRect();
-  const x = e.clientX - rect.left, y = e.clientY - rect.top;
-  ptr = { x, y };
-  if (ph === 1 && t > 4.6) {
-    drag = { x, y, moved: 0, sx: x, sy: y, disk: grabLetter(x, y) };
-    scv.setPointerCapture(e.pointerId);
-  }
-});
-scv.addEventListener('pointermove', e => {
-  const rect = scv.getBoundingClientRect();
-  ptr = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  if (drag) {
-    drag.moved += hypot(ptr.x - drag.sx, ptr.y - drag.sy);
-    drag.sx = ptr.x; drag.sy = ptr.y;
-    drag.x = ptr.x; drag.y = ptr.y;
-  }
-});
-scv.addEventListener('pointerup', () => {
-  if (!drag) return;
-  const tap = drag.moved < 8, disk = drag.disk;
-  drag = null;
-  if (tap && ph === 1 && !disk) go(2);
-});
+function replaySplash() {
+  isOpen = false;
+  heroTime = 0;
+  controls.enabled = false;
+  wsHero.visible = false;
+  gizmo.visible = false;
+  wsUi.classList.remove('on');
+  document.querySelectorAll('.row.active').forEach(el => el.classList.remove('active'));
+  toyPieces.forEach(p => { p.scS.p = 0.001; p.scS.v = 0; p.yS.p = 1.6; p.yS.v = 0; });
+  splashCard.style.display = 'block';
+  splashCard.classList.remove('leaving');
+  splashCard.style.animation = 'none';
+  void splashCard.offsetWidth;
+  splashCard.style.animation = '';
+  pop(392, 0.16, 784, 0.08, 'triangle');
+}
 
-// Click outside splash dialog in Phase 2 -> load General right away (just like Blender!)
-vp.addEventListener('pointerdown', () => {
-  unlockAudio();
-  if (ph === 2 && t > 0.6 && !picked) {
-    sel = 0; activeName = 'General'; activeObjLabel = 'Cube';
-    splashWin.classList.add('exiting');
-    setTimeout(() => go(3), 260);
-  } else if (ph === 4) {
-    if (now - tapAt < 0.32) go(1);
-    tapAt = now;
-  }
-});
-
-// Workspace controls
-document.getElementById('ws-brand').addEventListener('click', () => go(2));
-document.querySelectorAll('.shade-opt').forEach(b => b.addEventListener('click', () => { setShade(b.dataset.s); tone(620, 0.05, 760, 0.05, 'triangle'); }));
-document.querySelectorAll('.t-btn').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.t-btn').forEach(x => x.classList.remove('on'));
+// Workspace UI events
+document.getElementById('ws-logo').addEventListener('click', replaySplash);
+document.querySelectorAll('.m-btn').forEach(b => b.addEventListener('click', () => {
+  applyShade(b.dataset.m);
+  pop(659, 0.06, 784, 0.04, 'triangle');
+}));
+document.querySelectorAll('.tl-tool').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tl-tool').forEach(x => x.classList.remove('on'));
   b.classList.add('on');
-  setGizmo(b.dataset.g);
-  tone(540, 0.05, 680, 0.05, 'triangle');
+  applyGizmo(b.dataset.g);
+  pop(587, 0.06, 700, 0.04, 'triangle');
 }));
 
-const tlBar = document.getElementById('tl-bar');
+const tmBar = document.getElementById('tm-bar');
 function scrub(e) {
-  const r = tlBar.getBoundingClientRect();
-  const q = clamp01((e.clientX - r.left) / r.width);
+  const r = tmBar.getBoundingClientRect();
+  const q = max(0, min(1, (e.clientX - r.left) / r.width));
   frame = 1 + round(q * 119);
-  hero.rotation.y = q * PI * 2;
+  wsHero.rotation.y = q * PI * 2;
 }
-tlBar.addEventListener('pointerdown', e => { scrubbing = true; playing = false; scrub(e); });
+tmBar.addEventListener('pointerdown', e => { scrubbing = true; playing = false; scrub(e); });
 addEventListener('pointermove', e => { if (scrubbing) scrub(e); });
 addEventListener('pointerup', () => { scrubbing = false; });
 
+// Click outside splash dialog -> immediately open General (classic Blender muscle memory!)
+wsCanvas.addEventListener('pointerdown', () => {
+  unlock();
+  if (!isOpen && heroTime > 0.5) openProject('General', 0);
+  else if (isOpen) {
+    if (elapsed - doubleTap < 0.3) replaySplash();
+    doubleTap = elapsed;
+  }
+});
+
 addEventListener('keydown', e => {
-  if (e.key.toLowerCase() === 'r') go(1);
+  if (e.key === 'Enter' && !isOpen) openProject('General', 0);
+  if (e.key.toLowerCase() === 'r') replaySplash();
   if (e.key.toLowerCase() === 'm') muted = !muted;
-  if (e.key === 'Enter' && ph === 1) go(2);
-  if (e.key === 'Escape' && ph === 2) { sel = 0; go(3); }
 });
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  if (ph === 1) S.l = [];
+  resizeHero();
+  wsCam.aspect = innerWidth / innerHeight;
+  wsCam.updateProjectionMatrix();
+  wsRenderer.setSize(innerWidth, innerHeight);
 });
 
 // =========================================================
-// MAIN LOOP
+// MAIN 60FPS ANIMATION LOOP
 // =========================================================
+resizeHero();
 function loop(ms) {
   requestAnimationFrame(loop);
-  const dt = min((ms - last) / 1000, 0.033);
-  last = ms;
-  t += ph === 1 ? dt * 1.15 : dt;
-  now += dt;
+  const dt = min((ms - lastMs) / 1000, 0.033);
+  lastMs = ms;
+  elapsed += dt;
 
-  // Phase 1 / 2 native window spring geometry
-  if (ph === 1) {
-    const sc = spr(prog(0, 0.52));
-    const jx = calm ? 0 : (Math.random() - 0.5) * shake * shake * 12;
-    const jy = calm ? 0 : (Math.random() - 0.5) * shake * shake * 12;
-    splashWin.style.transform = `translate(calc(-50% + ${jx}px), calc(-50% + ${jy}px)) scale(${sc})`;
-    renderSplashBanner(dt);
-  } else if (ph === 2) {
-    const baseW = min(innerWidth * 0.9, 540);
-    const targetH = innerWidth <= 560 ? 520 : 458;
-    splashWin.style.width = `${baseW}px`;
-    splashWin.style.height = `${targetH}px`;
-    splashWin.style.transform = 'translate(-50%, -50%) scale(1)';
-    splashWin.style.transition = 'width 0.45s cubic-bezier(0.22,1.15,0.36,1), height 0.48s cubic-bezier(0.22,1.15,0.36,1), border-radius 0.35s ease, background-color 0.25s ease';
-    renderSplashBanner(dt);
-  }
+  if (!isOpen) {
+    heroTime += dt;
+    heroPtr.x += (heroPtr.tx - heroPtr.x) * 0.09;
+    heroPtr.y += (heroPtr.ty - heroPtr.y) * 0.09;
 
-  // Phase 3: Wireframe -> Clay Scan drop & hop
-  if (ph === 3) {
-    const dQ = prog(0, 0.65);
-    const sQ = prog(0.25, 1.75);
-    const hQ = prog(2.15, 0.58);
-    gridU.uRadius.value = ease(prog(0, 1.2));
-    scanU.uY.value = -1.35 + ease(sQ) * 3.15;
-    hero.position.y = (1 - spr(dQ)) * 3.1 + sin(hQ * PI) * 0.55;
-    hero.rotation.y = now * 0.55 + ease(hQ) * PI * 2;
-    const sq = sin(prog(2.65, 0.3) * PI) * 0.14;
-    hero.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
-    camera.position.lerp(new THREE.Vector3(3.8, 2.55, 5.1), 0.08);
-    camera.lookAt(0, 0, 0);
-    [0, 1, 2, 3, 4].forEach(i => once('s' + i, 0.35 + i * 0.3, () => tone(500 + i * 105, 0.07, 500 + i * 105, 0.06, 'triangle')));
-    once('h', 2.15, () => tone(300, 0.34, 860, 0.14));
-    if (t > 2.95) go(4);
-  }
+    // Gentle juicy parallax tilt of the whole toybox stage
+    toyRoot.rotation.y = heroPtr.x * 0.28 + sin(elapsed * 0.55) * 0.08;
+    toyRoot.rotation.x = heroPtr.y * 0.14 + sin(elapsed * 0.4) * 0.03;
 
-  // Phase 4: Interactive Mini Blender Viewport
-  if (ph === 4) {
+    // Animate each toy piece with bouncy spring overshoot & squash-and-stretch
+    toyPieces.forEach((p) => {
+      const entered = heroTime > p.delay;
+      const isFocus = p.id === activePreset;
+      const targetSc = entered ? (isFocus ? 1.12 : 0.96) : 0.001;
+      const floatY = calm ? 0 : sin(elapsed * 2.1 + p.phase) * 0.085;
+      const targetY = entered ? (isFocus ? 0.14 : 0) + floatY : 1.55;
+
+      stepSpring(p.scS, targetSc, 195, 11.5, dt);
+      stepSpring(p.yS, targetY, 175, 11.0, dt);
+      stepSpring(p.rS, 0, 120, 10.0, dt);
+
+      const s = max(0.001, p.scS.p);
+      const squash = max(-0.22, min(0.22, p.yS.v * 0.038));
+      p.mesh.position.set(p.basePos.x, p.basePos.y + p.yS.p, p.basePos.z);
+      p.mesh.scale.set(s * (1 - squash * 0.5), s * (1 + squash), s * (1 - squash * 0.5));
+      p.mesh.rotation.set(
+        p.baseRot.x + sin(elapsed * 1.1 + p.phase) * 0.09,
+        p.baseRot.y + p.rS.p * 0.35 + (p.id === 2 ? elapsed * 0.65 : sin(elapsed * 0.7 + p.phase) * 0.16),
+        p.baseRot.z + cos(elapsed * 0.9 + p.phase) * 0.07
+      );
+    });
+
+    heroRenderer.render(heroScene, heroCam);
+  } else {
+    wsTime += dt;
+    gridU.uRad.value = min(1, wsTime / 1.1);
+    const y = stepSpring(wsDropS, 0, 180, 12.5, dt);
+    const sq = max(-0.2, min(0.2, wsDropS.v * 0.035));
+    wsHero.position.y = y;
+    wsHero.scale.set(1 - sq * 0.45, 1 + sq, 1 - sq * 0.45);
     if (playing && !scrubbing) {
       frame = (frame % 120) + 1;
-      hero.rotation.y += dt * 0.42;
+      wsHero.rotation.y += dt * 0.42;
     }
-    hero.position.y += (0 - hero.position.y) * 0.14;
-    hero.scale.lerp(new THREE.Vector3(1, 1, 1), 0.14);
-    gizmo.rotation.y = hero.rotation.y;
-    document.getElementById('tl-head').style.left = `${((frame - 1) / 119) * 100}%`;
-    document.getElementById('tl-label').textContent = `Frame ${frame} / 120`;
+    gizmo.position.copy(wsHero.position);
+    gizmo.rotation.y = wsHero.rotation.y;
+    document.getElementById('tm-head').style.left = `${((frame - 1) / 119) * 100}%`;
+    document.getElementById('tm-frame').textContent = `Frame ${frame} / 120`;
     controls.update();
   }
 
-  shake = max(0, shake - dt * 2.2);
-  renderer.render(scene, camera);
+  wsRenderer.render(wsScene, wsCam);
 }
 
-// Boot quietly into Phase 1 native splash window
-go(1);
-splashWin.style.display = 'block';
-last = performance.now();
+lastMs = performance.now();
 requestAnimationFrame(loop);
 </script>
 </body>
